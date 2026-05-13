@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestión de Usuarios</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    body {
+      background: linear-gradient(135deg, #1f1c2c, #928dab);
+      color: white;
+      padding-top: 90px;
+    }
+
+    .card {
+      border-radius: 15px;
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(10px);
+      border: none;
+    }
+
+    .form-control {
+      border-radius: 10px;
+      background: rgba(255,255,255,0.1);
+      color: white;
+      border: none;
+    }
+
+    .form-control::placeholder {
+      color: #ccc;
+    }
+
+    .btn {
+      border-radius: 10px;
+    }
+
+    table {
+      background: white;
+      color: black;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+  </style>
+</head>
+
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top" id="navbar">
+    <div class="container-fluid">
+
+      <!-- LOGO -->
+      <a class="navbar-brand" href="zona_gestion.html">
+        <img src="cinocupe_enter_logo.svg" alt="Cinocupe" style="height:55px;">
+      </a>
+
+        <!-- BOTÓN MÓVIL -->
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <!-- MENÚ -->
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav ms-auto">
+
+          <li class="nav-item">
+            <a class="nav-link" href="gestion_peliculas.html">Películas</a>
+          </li>
+
+          <li class="nav-item">
+            <a class="nav-link" href="gestion_funciones.html">Funciones</a>
+          </li>
+
+          <li class="nav-item">
+            <a class="nav-link" href="gestion_usuarios.html">Usuarios</a>
+          </li>
+
+          <li class="nav-item">
+            <a class="nav-link" href="gestion_reservas.html">Reservas</a>
+          </li>
+
+          <li class="nav-item">
+            <a class="nav-link" href="index.html">Logout</a>
+          </li>
+
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+<div class="container mt-5">
+
+  <!--<h2 class="text-center mb-4">Gestión de Usuarios 😏🔥</h2>-->
+
+  <!-- REGISTRO -->
+  <div class="card p-4 mb-4">
+    <h4>Registrar Usuario</h4>
+    <form id="registro-form">
+      <input type="text" id="nombre" class="form-control mb-2" placeholder="Nombre" required>
+      <input type="text" id="apellido" class="form-control mb-2" placeholder="Apellido" required>
+      <input type="email" id="email" class="form-control mb-2" placeholder="Email" required>
+      <input type="password" id="password" class="form-control mb-2" placeholder="Contraseña" required>
+      <button class="btn btn-success w-100">Registrar</button>
+    </form>
+  </div>
+
+  
+
+  <!-- BUSCAR -->
+  <div class="card p-4 mb-4">
+    <h4>Buscar Usuario</h4>
+    <form id="buscar-form">
+      <input type="email" id="email-buscar" class="form-control mb-2" placeholder="Email a buscar" required>
+      <button class="btn btn-primary w-100">Buscar</button>
+    </form>
+  </div>
+
+  <!-- EDITAR -->
+  <div class="card p-4 mb-4 d-none" id="editar-card">
+    <h4>Editar Usuario</h4>
+    <form id="editar-form">
+      <input type="text" id="edit-nombre" class="form-control mb-2">
+      <input type="text" id="edit-apellido" class="form-control mb-2">
+      <input type="email" id="edit-email" class="form-control mb-2">
+      <input type="password" id="edit-password" class="form-control mb-2">
+
+      <select id="edit-rol" class="form-control mb-2">
+        <option value="usuario">Usuario</option>
+        <option value="administrador">Administrador</option>
+      </select>
+
+      <button class="btn btn-warning w-100">Actualizar</button>
+    </form>
+
+    <button id="eliminar-btn" class="btn btn-danger mt-2 w-100">Eliminar Usuario</button>
+  </div>
+
+  
+  <!-- TABLA -->
+  <div class="card p-4 mt-4">
+    <h4 class="text-dark">Lista de Usuarios</h4>
+    <table class="table table-striped mt-3">
+      <thead class="table-dark">
+        <tr>
+          <th>Nombre</th>
+          <th>Apellido</th>
+          <th>Email</th>
+          <th>Rol</th>
+        </tr>
+      </thead>
+      <tbody id="tabla-usuarios"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+
+// 📌 Referencias a inputs (forma PRO)
+const editNombre = document.getElementById('edit-nombre');
+const editApellido = document.getElementById('edit-apellido');
+const editEmail = document.getElementById('edit-email');
+const editPassword = document.getElementById('edit-password');
+const editRol = document.getElementById('edit-rol');
+
+let emailActual = null;
+
+// 🔄 Cargar tabla
+function cargarUsuarios() {
+  fetch('http://192.168.100.2:3001/usuarios_mostrar_todo')
+    .then(res => res.json())
+    .then(data => {
+      const tabla = document.getElementById('tabla-usuarios');
+      tabla.innerHTML = "";
+
+      data.forEach(u => {
+        tabla.innerHTML += `
+          <tr>
+            <td>${u.nombre}</td>
+            <td>${u.apellido}</td>
+            <td>${u.email}</td>
+            <td>${u.rol}</td>
+          </tr>
+        `;
+      });
+    });
+}
+
+// 🚀 REGISTRO
+document.getElementById('registro-form').addEventListener('submit', e => {
+  e.preventDefault();
+
+  const data = {
+    nombre: nombre.value,
+    apellido: apellido.value,
+    email: email.value,
+    password: password.value
+  };
+
+  fetch('http://192.168.100.2:3001/registroEmpleados', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(data)
+  })
+  .then(res => res.json())
+  .then(res => {
+    mostrarMensaje(res.mensaje || "Usuario creado 😏", "success");
+    cargarUsuarios();
+    document.getElementById("registro-form").reset();
+  })
+  .catch(() => mostrarMensaje("Error en registro", "danger"));
+});
+
+// 🔍 BUSCAR
+document.getElementById('buscar-form').addEventListener('submit', e => {
+  e.preventDefault();
+
+  const emailBuscar = document.getElementById('email-buscar').value;
+
+  fetch(`http://192.168.100.2:3001/usuario_individual/${emailBuscar}`)
+    .then(res => res.json())
+    .then(data => {
+      if (!data) throw new Error();
+
+      emailActual = data.email;
+
+      document.getElementById('editar-card').classList.remove('d-none');
+
+      // 🔥 CORREGIDO AQUÍ
+      editNombre.value = data.nombre;
+      editApellido.value = data.apellido;
+      editEmail.value = data.email;
+      editPassword.value = data.password;
+      editRol.value = data.rol;
+
+    })
+    .catch(() => mostrarMensaje("Usuario no encontrado", "danger"));
+});
+
+// ✏️ EDITAR
+document.getElementById('editar-form').addEventListener('submit', e => {
+  e.preventDefault();
+
+  const data = {
+    nombre: editNombre.value,
+    apellido: editApellido.value,
+    email: editEmail.value,
+    password: editPassword.value,
+    rol: editRol.value
+  };
+
+  fetch(`http://192.168.100.2:3001/actualizar_info_usuario_esp/${emailActual}`, {
+    method: 'PUT',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(data)
+  })
+  .then(res => res.json())
+  .then(() => {
+    mostrarMensaje("Usuario actualizado 🔥", "success");
+    cargarUsuarios();
+    document.getElementById("editar-form").reset();
+  })
+  .catch(() => mostrarMensaje("Error al actualizar", "danger"));
+});
+
+// 🗑️ ELIMINAR
+document.getElementById('eliminar-btn').addEventListener('click', () => {
+  if (!confirm("¿Seguro que quieres eliminar este usuario?")) return;
+
+  fetch(`http://192.168.100.2:3001/eliminar_usuario/${emailActual}`, {
+    method: 'DELETE'
+  })
+  .then(() => {
+    mostrarMensaje("Usuario eliminado 💀", "success");
+    document.getElementById('editar-card').classList.add('d-none');
+    cargarUsuarios();
+  });
+});
+
+// 💬 MENSAJES
+function mostrarMensaje(texto, tipo) {
+  const toastEl = document.getElementById('toastMensaje');
+  const toastTexto = document.getElementById('toastTexto');
+
+  toastTexto.textContent = texto;
+
+  // Cambiar color según tipo
+  toastEl.classList.remove('bg-success', 'bg-danger');
+
+  if (tipo === 'success') {
+    toastEl.classList.add('bg-success');
+  } else {
+    toastEl.classList.add('bg-danger');
+  }
+
+  const toast = new bootstrap.Toast(toastEl, {
+    delay: 3000
+  });
+
+  toast.show();
+}
+
+
+// 🚀 INIT
+cargarUsuarios();
+
+
+</script>
+
+<div class="position-fixed top-0 end-0 p-3" style="z-index: 9999">
+  <div id="toastMensaje" class="toast align-items-center text-white border-0" role="alert">
+    <div class="d-flex">
+      <div class="toast-body" id="toastTexto">
+        <!--Dummy-->
+      </div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      background-color: #993300;
+      background-image: url("administradores.svg");
+      background-repeat: no-repeat;
+      background-position: 50% center;
+      background-size: 95%;
+      transform: scale(1);
+    }
+
+    .login-card {
+      position: absolute;
+      top: 50%;
+      right: 6%;
+      transform: translateY(-50%) scale(0.75);
+      width: 602px;
+      max-width: 90%;
+      height: auto;
+      min-height: 495px;
+      background-color: white;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      border-radius: 30px;
+      overflow: hidden;
+    }
+
+    .login-header {
+      height: 70px;
+      background-color: black;
+    }
+
+    .login-body {
+      padding: 30px 40px 40px 40px;
+    }
+
+    .login-body h2 {
+      margin-bottom: 10px;
+      font-weight: bold;
+    }
+
+    .btn-login {
+      background-color: #ff3300;
+      color: white;
+      border: none;
+    }
+
+    .btn-login:hover {
+      background-color: #ff3300;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="login-card">
+    <div class="login-header"></div>
+
+    <div class="login-body">
+      <h2>Inicia sesión</h2>
+
+      <form id="loginForm">
+        <div class="mb-3">
+          <label class="form-label">Correo electrónico</label>
+          <input type="email" class="form-control" id="correo" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Contraseña</label>
+          <input type="password" class="form-control" id="password" required>
+        </div>
+
+        <div class="mb-3 text-end">
+          <a href="index.html" class="link-registro">
+            Regresar a la zona de usuarios
+          </a>
+        </div>
+
+        <button type="submit" class="btn btn-login w-100">
+          Iniciar sesión
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script>
+    document.getElementById("loginForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+
+      const email = document.getElementById("correo").value;
+      const password = document.getElementById("password").value;
+
+      axios.post("http://192.168.100.2:3001/loginEmpleados", {
+        email: email,
+        password: password
+      })
+      .then(response => {
+        const data = response.data;
+        console.log(data);
+
+        if (data.success) {
+          localStorage.setItem("cinocupeAuth", JSON.stringify(data.user));
+          window.location.href = "zona_gestion.html";
+        } else {
+          alert("Credenciales incorrectas o no eres administrador del sitio");
+        }
+      })
+      .catch(err => {
+        console.error(err);
+        alert("Error al conectar con el servidor");
+      });
+    });
+  </script>
+</body>
+</html>

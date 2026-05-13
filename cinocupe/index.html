@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+
+      /* Fondo SVG como hiciste en 404 */
+      background-color: #6600ff;
+      background-image: url("index.svg");
+      background-repeat: no-repeat;
+      background-position: 60% center;
+      background-size: 90%;
+
+      position: relative;
+    }
+
+    /* TARJETA */
+    .login-card {
+      position: absolute;
+      top: 50%;
+      right: 6%; /* <- Aquí puedes mover esto */
+      transform: translateY(-50%) scale(0.75);
+
+      width: 602px;
+      height: 495px;
+
+      background-color: white;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      border-radius: 30px;
+      overflow: hidden;
+    }
+
+    /* ENCABEZADO NEGRO */
+    .login-header {
+      height: 70px;
+      background-color: black;
+    }
+
+    /* CUERPO */
+    .login-body {
+      padding: 30px 40px 40px 40px;
+    }
+
+    .login-body h2 {
+      margin-bottom: 10px;
+      font-weight: bold;
+    }
+
+    /* BOTÓN */
+    .btn-login {
+      background-color: #cc6699;
+      color: white;
+      border: none;
+    }
+
+    .btn-login:hover {
+      background-color: #b85c8a;
+    }
+    
+    /* BOTÓN EMPLEADOS */
+.btn-empleados {
+  position: fixed;
+  bottom: 50px;
+  right: 140px;
+
+  background-color: #fdbb04;
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: bold;
+
+  box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+
+  transform: scale(0.75); /*  SOLO agregas esto */
+}
+
+.btn-empleados:hover {
+  background-color: #d19900;
+}
+  </style>
+</head>
+
+<body>
+
+  <!-- TARJETA -->
+  <div class="login-card">
+
+    <!-- ENCABEZADO -->
+    <div class="login-header"></div>
+
+    <!-- CUERPO -->
+    <div class="login-body">
+      <h2>Inicia sesión</h2>
+
+    
+
+      <!-- FORMULARIO ##################################################################-->
+      <form id="loginForm">
+
+        <!-- Cuadro de texto para ingresar el Correo -->
+        <div class="mb-3">
+          <label class="form-label">Correo electrónico</label>
+          <input type="email" class="form-control" id="correo" required>
+        </div>
+
+        <!-- Cuadro de texto para ingresar la Contraseña -->
+        <div class="mb-3">
+          <label class="form-label">Contraseña</label>
+          <input type="password" class="form-control" id="password" required>
+        </div>
+
+        <!--Enlace para registrarse-->
+        <div class="mb-3 text-end">
+          <a href="registro.html" class="link-registro">
+            ¿Eres nuevo? Regístrate
+          </a>
+        </div>
+
+
+        <!--Botón de iniciar sesión-->
+        <button type="submit" class="btn btn-login w-100">
+          Iniciar sesión
+        </button>
+
+      </form>
+    </div>
+  </div>
+
+  <!--Este es botón amarillo de empleados.-->
+  <a href="administradores.html" class="btn-empleados">
+      Empleados
+    </a>
+
+
+
+  <!-- SCRIPT PARA API ################################################################### -->
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script>
+    //Pone su atención en el formulario de inicio de sesión. Luego en el botón de inicio 
+    //de sesión: "Submit"
+    document.getElementById("loginForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+
+      const email = document.getElementById("correo").value;
+      const password = document.getElementById("password").value;
+
+      //  Aquí haces el envío a tu API REST %%%%%%%%
+      axios.post("http://192.168.100.2:3001/login", {
+        email: email,
+        password: password
+      })
+      .then(response => {
+        const data = response.data;
+        console.log(data);
+
+        if (data.success) {
+          localStorage.setItem("cinocupeAuth", JSON.stringify(data.user));          
+          window.location.href = "main_page.html";
+        } else {
+          alert("¿Quién eres tú? (Credenciales incorrectas)");
+        }
+      })
+      .catch(err => {
+        console.error(err);
+        alert("Error al conectar con el servidor");
+      });
+    });
+  </script>
+
+</body>
+</html>

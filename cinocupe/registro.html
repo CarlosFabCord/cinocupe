@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Registro</title>
+
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+
+      /* Fondo SVG como hiciste en 404 */
+      background-color: #6600ff;
+      background-image: url("index.svg");
+      background-repeat: no-repeat;
+      background-position:60% center;
+      background-size: 90%;
+      transform: scale(1);
+      font-family: Arial, sans-serif;
+    }
+
+    .login-card {
+      position: absolute;
+      top: 45%;
+      right: 7%;
+      transform: translateY(-50%) scale(0.75);
+
+      width: 402px;
+      /*max-width: 90%*/
+      min-height: 495px;
+
+      background-color: white;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      border-radius: 15px;
+      overflow: hidden;
+      padding: 30px 40px;
+    }
+
+    h2 {
+      margin-top: 0;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      margin-bottom: 15px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    .btn-registrar {
+      width: 100%;
+      background-color: #cc6699;
+      color: white;
+      border: none;
+      padding: 12px;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .btn-registrar:hover {
+      background-color: #b85787;
+    }
+
+    .link-login {
+      display: block;
+      margin-top: 15px;
+      text-align: center;
+      text-decoration: none;
+      color: #555;
+    }
+
+  .btn-empleados {
+    position: fixed;
+    bottom: 50px;
+    right: 140px;
+
+    background-color: #fdbb04;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 5px;
+    text-decoration: none;
+    font-weight: bold;
+
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+
+    transform: scale(0.75); /*  SOLO agregas esto */
+  }
+
+  .btn-empleados:hover {
+    background-color: #d19900;
+  }
+
+  </style>
+</head>
+
+<body>
+
+  <div class="login-card">
+    <h2>Regístrate</h2>
+
+    <form id="registroForm">
+      <input type="text" id="nombre" placeholder="Nombre" required>
+      <input type="text" id="apellido" placeholder="Apellido" required>
+      <input type="email" id="correo" placeholder="Correo electrónico" required>
+      <input type="password" id="password" placeholder="Contraseña" required>
+
+      <button type="submit" class="btn-registrar">Registrarse</button>
+    </form>
+
+    <a href="index.html" class="link-login">Regresar al área de login</a>
+  </div>
+
+  <!--Este es botón amarillo de empleados.-->
+  <a href="administradores.html" class="btn-empleados">
+      Empleados
+    </a>
+
+ <!--JAVASCRIPT.-->
+
+  <script>
+    document.getElementById("registroForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+
+      const nombre = document.getElementById("nombre").value;
+      const apellido = document.getElementById("apellido").value;
+      const email = document.getElementById("correo").value;
+      const password = document.getElementById("password").value;
+
+      fetch("http://192.168.100.2:3001/registro", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          nombre,
+          apellido,
+          email,
+          password
+        })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          alert("Registro exitoso, inicia ahora sesión con tu correo y contraseña");
+          window.location.href = "index.html";
+        } else {
+          alert(data.mensaje || "Error al registrar");
+        }
+      })
+      .catch(err => {
+        console.error(err);
+        alert("Error de conexión con el servidor");
+      });
+    });
+  </script>
+
+</body>
+</html>
+

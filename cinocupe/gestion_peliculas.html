@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestión de Películas</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    body {
+      background: linear-gradient(135deg, #ffcc00, #e2470a);
+      color: white;
+      padding-top: 90px;
+    }
+
+    .card {      
+      border-radius: 15px;
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(10px);
+      border: none;
+    }
+
+    .card h4 {
+      color: rgb(0, 0, 0);
+    }
+
+    .form-control, textarea {
+      border-radius: 10px;
+      background: rgba(255,255,255,0.1);
+      color: white;
+      border: none;
+    }
+
+    .form-control::placeholder {
+      color: #4e2907;
+    }
+
+    table {
+      background: white;
+      color: black;
+      border-radius: 10px;
+    }
+  
+  </style>
+</head>
+
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top" id="navbar">
+    <div class="container-fluid">
+
+      <!-- LOGO -->
+      <a class="navbar-brand" href="zona_gestion.html">
+        <img src="cinocupe_enter_logo.svg" alt="Cinocupe" style="height:55px;">
+      </a>
+
+        <!-- BOTÓN MÓVIL -->
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <!-- MENÚ -->
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav ms-auto">
+
+          <li class="nav-item">
+            <a class="nav-link" href="gestion_peliculas.html">Películas</a>
+          </li>
+
+          <li class="nav-item">
+            <a class="nav-link" href="gestion_funciones.html">Funciones</a>
+          </li>
+
+          <li class="nav-item">
+            <a class="nav-link" href="gestion_usuarios.html">Usuarios</a>
+          </li>
+
+          <li class="nav-item">
+            <a class="nav-link" href="gestion_reservas.html">Reservas</a>
+          </li>
+
+          <li class="nav-item">
+            <a class="nav-link" href="index.html">Logout</a>
+          </li>
+
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+<div class="container mt-5">
+
+  <!--<h2 class="text-center mb-4">Gestión de Películas 🎬🔥</h2>-->
+
+  <!-- CREAR -->
+  <div class="card p-4 mb-4">
+    <h4>Registrar Película</h4>
+    <form id="crear-form">
+      <input type="text" id="nombre" class="form-control mb-2" placeholder="Nombre" required>
+      <input type="text" id="genero" class="form-control mb-2" placeholder="Género" required>
+      <input type="number" id="anio" class="form-control mb-2" placeholder="Año" required>
+
+      <!-- 🔥 CAMBIO AQUÍ -->
+      <input type="text" id="tomatometro" class="form-control mb-2" placeholder="Tomatómetro">
+
+      <textarea id="sinopsis" class="form-control mb-2" placeholder="Sinopsis"></textarea>
+      <textarea id="review" class="form-control mb-2" placeholder="Review"></textarea>
+      <input type="text" id="dir_carpeta" class="form-control mb-2" placeholder="Ruta carpeta">
+
+      <button class="btn btn-success w-100">Crear</button>
+    </form>
+  </div>
+
+  <!-- BUSCAR -->
+  <div class="card p-4 mb-4">
+    <h4>Buscar por ID</h4>
+    <form id="buscar-form">
+      <input type="number" id="id-buscar" class="form-control mb-2" placeholder="ID de película" required>
+      <button class="btn btn-primary w-100">Buscar</button>
+    </form>
+  </div>
+
+  <!-- EDITAR -->
+  <div class="card p-4 mb-4 d-none" id="editar-card">
+    <h4>Editar Película</h4>
+    <form id="editar-form">
+      <input type="text" id="edit-nombre" class="form-control mb-2">
+      <input type="text" id="edit-genero" class="form-control mb-2">
+      <input type="number" id="edit-anio" class="form-control mb-2">
+
+      <!-- 🔥 CAMBIO AQUÍ -->
+      <input type="text" id="edit-tomatometro" class="form-control mb-2">
+
+      <textarea id="edit-sinopsis" class="form-control mb-2"></textarea>
+      <textarea id="edit-review" class="form-control mb-2"></textarea>
+      <input type="text" id="edit-dir" class="form-control mb-2">
+
+      <button class="btn btn-warning w-100">Actualizar</button>
+    </form>
+
+    <button id="eliminar-btn" class="btn btn-danger mt-2 w-100">Eliminar Película</button>
+  </div>
+
+  <!-- TABLA -->
+  <div class="card p-4 mt-4">
+    <h4>Lista de Películas</h4>
+    <table class="table table-striped mt-3">
+      <thead class="table-dark">
+        <tr>
+          <th>ID</th>
+          <th>Nombre</th>
+          <th>Género</th>
+          <th>Año</th>
+          <th>Tomatómetro</th>
+          <th>Carpeta</th>
+        </tr>
+      </thead>
+      <tbody id="tabla-peliculas"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div class="position-fixed top-0 end-0 p-3" style="z-index: 9999">
+  <div id="toastMensaje" class="toast text-white border-0">
+    <div class="d-flex">
+      <div class="toast-body" id="toastTexto"></div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+
+const editNombre = document.getElementById('edit-nombre');
+const editGenero = document.getElementById('edit-genero');
+const editAnio = document.getElementById('edit-anio');
+const editTomato = document.getElementById('edit-tomatometro');
+const editSinopsis = document.getElementById('edit-sinopsis');
+const editReview = document.getElementById('edit-review');
+const editDir = document.getElementById('edit-dir');
+
+let idActual = null;
+
+// 🔄 Cargar tabla
+function cargarPeliculas() {
+  fetch('http://192.168.100.2:3002/peliculas_mostrar_todo')
+    .then(res => res.json())
+    .then(data => {
+      const tabla = document.getElementById('tabla-peliculas');
+      tabla.innerHTML = "";
+
+      data.forEach(p => {
+        tabla.innerHTML += `
+          <tr>
+            <td>${p.idPel}</td>
+            <td>${p.nombre}</td>
+            <td>${p.genero}</td>
+            <td>${p.anio}</td>
+            <td>${p.tomatometro}</td>
+            <td>${p.dir_carpeta}</td>
+          </tr>
+        `;
+      });
+    });
+}
+
+// 🎬 CREAR
+document.getElementById('crear-form').addEventListener('submit', e => {
+  e.preventDefault();
+
+  const data = {
+    nombre: nombre.value,
+    genero: genero.value,
+    anio: anio.value,
+    tomatometro: tomatometro.value,
+    sinopsis: sinopsis.value,
+    review: review.value,
+    dir_carpeta: dir_carpeta.value
+  };
+
+  fetch('http://192.168.100.2:3002/registroNuevaPelicula', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(data)
+  })
+  .then(res => res.json())
+  .then(() => {
+    mostrarMensaje("Película creada 🎬🔥", "success");
+    document.getElementById('crear-form').reset();
+    cargarPeliculas();
+  })
+  .catch(() => mostrarMensaje("Error al crear", "danger"));
+});
+
+// 🔍 BUSCAR
+document.getElementById('buscar-form').addEventListener('submit', e => {
+  e.preventDefault();
+
+  const id = document.getElementById('id-buscar').value;
+
+  fetch(`http://192.168.100.2:3002/pelicula_individual/${id}`)
+    .then(res => res.json())
+    .then(data => {
+      if (!data) throw new Error();
+
+      idActual = data.idPel;
+
+      document.getElementById('editar-card').classList.remove('d-none');
+
+      editNombre.value = data.nombre;
+      editGenero.value = data.genero;
+      editAnio.value = data.anio;
+      editTomato.value = data.tomatometro;
+      editSinopsis.value = data.sinopsis;
+      editReview.value = data.review;
+      editDir.value = data.dir_carpeta;
+
+    })
+    .catch(() => mostrarMensaje("Película no encontrada", "danger"));
+});
+
+// ✏️ EDITAR
+document.getElementById('editar-form').addEventListener('submit', e => {
+  e.preventDefault();
+
+  const data = {
+    nombre: editNombre.value,
+    genero: editGenero.value,
+    anio: editAnio.value,
+    tomatometro: editTomato.value,
+    sinopsis: editSinopsis.value,
+    review: editReview.value,
+    dir_carpeta: editDir.value
+  };
+
+  fetch(`http://192.168.100.2:3002/actualizar_info_pelicula_esp/${idActual}`, {
+    method: 'PUT',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(data)
+  })
+  .then(() => {
+    document.getElementById('editar-form').reset();
+    mostrarMensaje("Película actualizada ✏️", "success");
+    cargarPeliculas();
+  })
+  .catch(() => mostrarMensaje("Error al actualizar", "danger"));
+});
+
+// 🗑️ ELIMINAR
+document.getElementById('eliminar-btn').addEventListener('click', () => {
+  if (!confirm("¿Eliminar esta película?")) return;
+
+  fetch(`http://192.168.100.2:3002/eliminar_pelicula/${idActual}`, {
+    method: 'DELETE'
+  })
+  .then(() => {
+    mostrarMensaje("Película eliminada 💀", "success");
+    document.getElementById('editar-card').classList.add('d-none');
+    cargarPeliculas();
+  });
+});
+
+// 🔥 TOAST
+function mostrarMensaje(texto, tipo) {
+  const toastEl = document.getElementById('toastMensaje');
+  const textoEl = document.getElementById('toastTexto');
+
+  textoEl.textContent = texto;
+  toastEl.classList.remove('bg-success','bg-danger');
+
+  toastEl.classList.add(tipo === 'success' ? 'bg-success' : 'bg-danger');
+
+  const toast = new bootstrap.Toast(toastEl, { delay: 3000 });
+  toast.show();
+}
+
+// 🚀 INIT
+cargarPeliculas();
+
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

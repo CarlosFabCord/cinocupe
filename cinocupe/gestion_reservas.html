@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestion de reservas</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+      <a class="navbar-brand" href="zona_gestion.html">Cinocupe Admin</a>
+      <div class="ms-auto d-flex gap-2">
+        <a class="btn btn-outline-light btn-sm" href="zona_gestion.html">Volver</a>
+        <a class="btn btn-warning btn-sm" href="index.html" id="logoutLink">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h1 class="h3 mb-1">Gestion de reservas</h1>
+        <p class="text-muted mb-0">Consulta reservas activas y libera asientos cuando sea necesario.</p>
+      </div>
+      <button class="btn btn-dark" id="recargarBtn">Actualizar</button>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-4">
+        <input type="number" class="form-control" id="filtroUsuario" placeholder="Filtrar por user_id">
+      </div>
+      <div class="col-md-2">
+        <button class="btn btn-outline-primary w-100" id="filtrarBtn">Filtrar</button>
+      </div>
+    </div>
+
+    <div class="alert d-none" id="mensajeAdmin"></div>
+    <div class="row g-3" id="tablaReservas"></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script>
+    const auth = JSON.parse(localStorage.getItem("cinocupeAuth") || "null");
+    let estadoFunciones = new Map();
+
+    if (!auth || auth.rol !== "administrador") {
+      alert("Debes iniciar sesion como administrador.");
+      window.location.href = "administradores.html";
+    }
+
+    document.getElementById("logoutLink").addEventListener("click", function() {
+      localStorage.removeItem("cinocupeAuth");
+      localStorage.removeItem("cinocupeSelectedMovie");
+    });
+
+    document.getElementById("recargarBtn").addEventListener("click", cargarReservasAdmin);
+    document.getElementById("filtrarBtn").addEventListener("click", cargarReservasAdmin);
+
+    async function cargarEstadoFunciones(ids) {
+      estadoFunciones = new Map();
+
+      if (!ids.length) {
+        return;
+      }
+
+      const respuesta = await axios.get(`http://192.168.100.2:3003/estado_funciones?ids=${ids.join(",")}`);
+      const data = respuesta.data;
+
+      if (!data.ok || !data.funciones) {
+        return;
+      }
+
+      data.funciones.forEach((funcion) => {
+        estadoFunciones.set(String(funcion.funcion_id), funcion);
+      });
+    }
+
+    async function cargarReservasAdmin() {
+      const filtroUsuario = document.getElementById("filtroUsuario").value;
+      const query = new URLSearchParams({ rol: auth.rol });
+      if (filtroUsuario) {
+        query.set("usuario_id", filtroUsuario);
+      }
+
+      const respuesta = await axios.get(`http://192.168.100.2:3003/admin_reservas?${query.toString()}`);
+      const data = respuesta.data;
+      const lista = document.getElementById("tablaReservas");
+      lista.innerHTML = "";
+
+      if (!data.ok) {
+        mostrarMensaje(data.error || "No se pudo cargar reservas", false);
+        return;
+      }
+
+      await cargarEstadoFunciones((data.reservas || []).map((reserva) => reserva.funcion_id));
+
+      if (!data.reservas.length) {
+        lista.innerHTML = '<div class="col-12"><div class="alert alert-secondary mb-0">No hay reservas para mostrar.</div></div>';
+        return;
+      }
+
+      data.reservas.forEach((reserva) => {
+        const estado = estadoFunciones.get(String(reserva.funcion_id));
+        const disponibles = estado ? `${estado.sillas_disponibles} de ${estado.sillas_totales}` : "Sin dato";
+
+        const col = document.createElement("div");
+        col.className = "col-md-6";
+        col.innerHTML = `
+          <div class="card h-100 shadow-sm">
+            <div class="card-body">
+              <h5 class="card-title mb-1">${reserva.pelicula}</h5>
+              <p class="text-muted mb-2">Reserva #${reserva.id}</p>
+              <p class="mb-1"><strong>Usuario:</strong> ${reserva.nombre} ${reserva.apellido} (${reserva.usuario_id})</p>
+              <p class="mb-1"><strong>Email:</strong> ${reserva.email}</p>
+              <p class="mb-1"><strong>Funcion:</strong> ${reserva.fecha} ${reserva.hora}</p>
+              <p class="mb-1"><strong>Sala:</strong> ${reserva.sala}</p>
+              <p class="mb-1"><strong>Asientos reservados:</strong> ${reserva.asientos}</p>
+              <p class="mb-3"><strong>Disponibles ahora:</strong> ${disponibles}</p>
+              <button class="btn btn-danger w-100">Eliminar reserva</button>
+            </div>
+          </div>
+        `;
+
+        col.querySelector("button").addEventListener("click", async function() {
+          const resp = await axios.delete(`http://192.168.100.2:3003/admin_reservas/${reserva.id}?rol=${auth.rol}`);
+          const json = resp.data;
+          mostrarMensaje(
+            json.ok ? "Reserva eliminada correctamente. Los asientos quedaron liberados." : (json.error || "No se pudo eliminar"),
+            json.ok
+          );
+          if (json.ok) {
+            await cargarReservasAdmin();
+          }
+        });
+
+        lista.appendChild(col);
+      });
+    }
+
+    function mostrarMensaje(texto, ok) {
+      const alerta = document.getElementById("mensajeAdmin");
+      alerta.className = `alert ${ok ? "alert-success" : "alert-danger"}`;
+      alerta.textContent = texto;
+    }
+
+    cargarReservasAdmin().catch((error) => {
+      console.error(error);
+      mostrarMensaje("Error cargando reservas administrativas.", false);
+    });
+  </script>
+</body>
+</html>

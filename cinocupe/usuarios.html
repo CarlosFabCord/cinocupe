@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reservas</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background-color: #f5f0d8;
+      min-height: 100vh;
+    }
+
+    .hero {
+      background: #ffcc00;
+      border-radius: 20px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    .simple-card {
+      border: 0;
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+      height: 100%;
+    }
+
+    .movie-card img {
+      height: 220px;
+      object-fit: cover;
+      border-top-left-radius: 16px;
+      border-top-right-radius: 16px;
+    }
+
+    .section-anchor {
+      scroll-margin-top: 85px;
+    }
+
+    .availability {
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg bg-dark navbar-dark">
+    <div class="container">
+      <a class="navbar-brand" href="main_page.html">Cinocupe</a>
+      <div class="ms-auto d-flex gap-2">
+        <a class="btn btn-outline-light btn-sm" href="main_page.html">Cartelera</a>
+        <a class="btn btn-warning btn-sm" href="index.html" id="logoutLink">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4">
+    <section class="hero">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <h1 class="h3 mb-1">Reservas</h1>
+          <p class="mb-0" id="saludoUsuario"></p>
+        </div>
+        <div class="text-end">
+          <div class="fw-semibold">Sesion activa</div>
+          <small id="estadoSesion"></small>
+        </div>
+      </div>
+    </section>
+
+    <section class="mb-4" id="selectorPeliculasSection">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h4 mb-0">Selecciona una pelicula</h2>
+        <button class="btn btn-outline-secondary btn-sm d-none" id="limpiarFiltro">Cambiar pelicula</button>
+      </div>
+      <p class="text-muted mb-3" id="textoSelectorPeliculas">Elige una pelicula para ver sus funciones disponibles.</p>
+      <div class="row g-3" id="listaPeliculas"></div>
+    </section>
+
+    <section class="mb-4 section-anchor" id="funcionesSection">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h2 class="h4 mb-0">Funciones disponibles</h2>
+          <p class="text-muted mb-0" id="textoFunciones">Selecciona una funcion para reservar.</p>
+        </div>
+        <span class="badge text-bg-dark" id="peliculaActual">Sin pelicula</span>
+      </div>
+      <div class="row g-3" id="listaFunciones"></div>
+    </section>
+
+    <section class="mb-4 section-anchor" id="reservaSection">
+      <div class="card simple-card">
+        <div class="card-body">
+          <h2 class="h4">Confirmar reserva</h2>
+          <p class="text-muted" id="textoReserva">Selecciona una funcion y la cantidad de asientos.</p>
+          <form id="reservaForm" class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Funcion</label>
+              <select class="form-select" id="funcionSelect" required></select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Cantidad de asientos</label>
+              <input type="number" class="form-control" id="cantidadAsientos" min="1" max="10" value="1" required>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+              <button class="btn btn-dark w-100" type="submit">Reservar</button>
+            </div>
+          </form>
+          <div class="alert mt-3 d-none" id="mensajeReserva"></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h2 class="h4 mb-0">Mis reservas</h2>
+          <p class="text-muted mb-0">Aqui puedes revisar y cancelar tus reservas.</p>
+        </div>
+        <button class="btn btn-outline-dark btn-sm" id="recargarReservas">Actualizar</button>
+      </div>
+      <div class="row g-3" id="listaReservas"></div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script>
+    const auth = JSON.parse(localStorage.getItem("cinocupeAuth") || "null");
+    const peliculaGuardada = JSON.parse(localStorage.getItem("cinocupeSelectedMovie") || "null");
+    const params = new URLSearchParams(window.location.search);
+
+    let peliculaSeleccionadaId = params.get("idPel") || (peliculaGuardada ? String(peliculaGuardada.idPel) : "");
+    let funcionesActuales = [];
+    let peliculasActuales = [];
+    let estadoFunciones = new Map();
+
+    if (!auth) {
+      alert("Debes iniciar sesion primero.");
+      window.location.href = "index.html";
+    }
+
+    document.getElementById("saludoUsuario").textContent = `${auth.nombre} ${auth.apellido} | ${auth.email}`;
+    document.getElementById("estadoSesion").textContent = `Rol: ${auth.rol}`;
+
+    document.getElementById("logoutLink").addEventListener("click", function() {
+      localStorage.removeItem("cinocupeAuth");
+      localStorage.removeItem("cinocupeSelectedMovie");
+    });
+
+    document.getElementById("limpiarFiltro").addEventListener("click", async function() {
+      peliculaSeleccionadaId = "";
+      localStorage.removeItem("cinocupeSelectedMovie");
+      actualizarVistaSeleccion();
+      await cargarFunciones();
+      hacerScrollA("selectorPeliculasSection");
+    });
+
+    document.getElementById("recargarReservas").addEventListener("click", async function() {
+      await refrescarTodo();
+      hacerScrollA("listaReservas");
+    });
+
+    document.getElementById("reservaForm").addEventListener("submit", async function(event) {
+      event.preventDefault();
+
+      const funcion_id = document.getElementById("funcionSelect").value;
+      const cantidad_asientos = document.getElementById("cantidadAsientos").value;
+
+      const respuesta = await axios.post("http://192.168.100.2:3003/reservar", {
+        user_id: auth.id,
+        rol: auth.rol,
+        funcion_id,
+        cantidad_asientos
+      });
+
+      const data = respuesta.data;
+      mostrarMensaje(
+        data.ok ? `Reserva creada correctamente. Asientos asignados: ${data.asientos.join(", ")}.` : (data.error || "No se pudo reservar"),
+        data.ok
+      );
+
+      if (data.ok) {
+        await refrescarTodo();
+        hacerScrollA("listaReservas");
+      }
+    });
+
+    function hacerScrollA(id) {
+      const destino = document.getElementById(id);
+      if (destino) {
+        destino.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    function actualizarVistaSeleccion() {
+      const seccionSelector = document.getElementById("selectorPeliculasSection");
+      const botonCambiar = document.getElementById("limpiarFiltro");
+      const textoSelector = document.getElementById("textoSelectorPeliculas");
+
+      if (peliculaSeleccionadaId) {
+        seccionSelector.classList.add("d-none");
+        botonCambiar.classList.remove("d-none");
+        textoSelector.textContent = "Llegaste desde una pelicula especifica.";
+      } else {
+        seccionSelector.classList.remove("d-none");
+        botonCambiar.classList.add("d-none");
+        textoSelector.textContent = "Elige una pelicula para ver sus funciones disponibles.";
+      }
+    }
+
+    async function cargarPeliculas() {
+      const respuesta = await axios.get("http://192.168.100.2:3002/api/funciones");
+      const data = respuesta.data;
+      peliculasActuales = data.funciones || [];
+
+      const contenedor = document.getElementById("listaPeliculas");
+      contenedor.innerHTML = "";
+
+      peliculasActuales.forEach((peli) => {
+        const col = document.createElement("div");
+        col.className = "col-md-4 col-lg-3";
+        col.innerHTML = `
+          <div class="card simple-card movie-card">
+            <img src="${peli.dir_carpeta}" alt="${peli.nombre}">
+            <div class="card-body">
+              <h5 class="card-title">${peli.nombre}</h5>
+              <p class="card-text text-muted mb-3">${peli.genero || "Sin genero"} | ${peli.anio || ""}</p>
+              <button class="btn btn-warning w-100">Ver funciones</button>
+            </div>
+          </div>
+        `;
+
+        col.querySelector("button").addEventListener("click", async function() {
+          peliculaSeleccionadaId = String(peli.idPel);
+          localStorage.setItem("cinocupeSelectedMovie", JSON.stringify({
+            idPel: peli.idPel,
+            nombre: peli.nombre,
+            dir_carpeta: peli.dir_carpeta
+          }));
+          actualizarVistaSeleccion();
+          await cargarFunciones();
+          hacerScrollA("funcionesSection");
+        });
+
+        contenedor.appendChild(col);
+      });
+    }
+
+    async function cargarEstadoFunciones(ids) {
+      estadoFunciones = new Map();
+
+      if (!ids.length) {
+        return;
+      }
+
+      const respuesta = await axios.get(`http://192.168.100.2:3003/estado_funciones?ids=${ids.join(",")}`);
+      const data = respuesta.data;
+
+      if (!data.ok || !data.funciones) {
+        return;
+      }
+
+      data.funciones.forEach((funcion) => {
+        estadoFunciones.set(String(funcion.funcion_id), funcion);
+      });
+    }
+
+    function obtenerNombrePelicula(idPel) {
+      const pelicula = peliculasActuales.find((item) => String(item.idPel) === String(idPel));
+      return pelicula ? pelicula.nombre : `Pelicula ${idPel}`;
+    }
+
+    function obtenerTextoDisponibilidad(funcion) {
+      const estado = estadoFunciones.get(String(funcion.id));
+      if (!estado) {
+        return "Disponibilidad no cargada";
+      }
+
+      return `${estado.sillas_disponibles} de ${estado.sillas_totales} asientos disponibles`;
+    }
+
+    async function cargarFunciones() {
+      const endpoint = peliculaSeleccionadaId
+        ? `http://192.168.100.2:3002/api/funciones_pelicula/${peliculaSeleccionadaId}`
+        : "http://192.168.100.2:3002/api/gestion_funciones";
+
+      const respuesta = await axios.get(endpoint);
+      const data = respuesta.data;
+      funcionesActuales = data.funciones || data || [];
+
+      await cargarEstadoFunciones(funcionesActuales.map((funcion) => funcion.id));
+
+      const lista = document.getElementById("listaFunciones");
+      const select = document.getElementById("funcionSelect");
+      const textoFunciones = document.getElementById("textoFunciones");
+
+      lista.innerHTML = "";
+      select.innerHTML = "";
+
+      if (peliculaSeleccionadaId) {
+        document.getElementById("peliculaActual").textContent = obtenerNombrePelicula(peliculaSeleccionadaId);
+        textoFunciones.textContent = "Estas son las funciones de la pelicula que elegiste.";
+      } else {
+        document.getElementById("peliculaActual").textContent = "Todas";
+        textoFunciones.textContent = "Selecciona una pelicula para ver mejor las funciones disponibles.";
+      }
+
+      if (!funcionesActuales.length) {
+        lista.innerHTML = '<div class="col-12"><div class="alert alert-secondary mb-0">No hay funciones disponibles en este momento.</div></div>';
+        document.getElementById("textoReserva").textContent = "No hay funciones para reservar ahora.";
+        return;
+      }
+
+      funcionesActuales.forEach((funcion, indice) => {
+        const etiqueta = obtenerNombrePelicula(funcion.idPel);
+        const estado = estadoFunciones.get(String(funcion.id));
+
+        const option = document.createElement("option");
+        option.value = funcion.id;
+        option.textContent = `${etiqueta} | ${funcion.fecha} ${funcion.hora} | ${funcion.sala}`;
+        select.appendChild(option);
+
+        const col = document.createElement("div");
+        col.className = "col-md-6 col-xl-4";
+        col.innerHTML = `
+          <div class="card simple-card">
+            <div class="card-body">
+              <h5 class="card-title">${etiqueta}</h5>
+              <p class="mb-1"><strong>Sala:</strong> ${funcion.sala}</p>
+              <p class="mb-1"><strong>Fecha:</strong> ${funcion.fecha}</p>
+              <p class="mb-1"><strong>Hora:</strong> ${funcion.hora}</p>
+              <p class="mb-2 availability"><strong>Disponibles:</strong> ${obtenerTextoDisponibilidad(funcion)}</p>
+              <button class="btn btn-dark w-100" ${estado && estado.sillas_disponibles < 1 ? "disabled" : ""}>Elegir esta funcion</button>
+            </div>
+          </div>
+        `;
+
+        col.querySelector("button").addEventListener("click", function() {
+          select.value = funcion.id;
+          document.getElementById("textoReserva").textContent = `Vas a reservar para ${etiqueta}, ${funcion.fecha} a las ${funcion.hora}.`;
+          hacerScrollA("reservaSection");
+        });
+
+        lista.appendChild(col);
+
+        if (indice === 0) {
+          document.getElementById("textoReserva").textContent = `Vas a reservar para ${etiqueta}, ${funcion.fecha} a las ${funcion.hora}.`;
+        }
+      });
+
+      const primeraFuncion = funcionesActuales[0];
+      if (primeraFuncion) {
+        select.value = primeraFuncion.id;
+      }
+    }
+
+    async function cargarMisReservas() {
+      const respuesta = await axios.get(`http://192.168.100.2:3003/mis_reservas?user_id=${auth.id}&rol=${auth.rol}`);
+      const data = respuesta.data;
+      const lista = document.getElementById("listaReservas");
+      lista.innerHTML = "";
+
+      if (!data.reservas || !data.reservas.length) {
+        lista.innerHTML = '<div class="col-12"><div class="alert alert-light border mb-0">Aun no tienes reservas.</div></div>';
+        return;
+      }
+
+      data.reservas.forEach((reserva) => {
+        const col = document.createElement("div");
+        col.className = "col-md-6";
+        col.innerHTML = `
+          <div class="card simple-card">
+            <div class="card-body">
+              <h5 class="card-title">${reserva.pelicula}</h5>
+              <p class="mb-1"><strong>Funcion:</strong> ${reserva.fecha} ${reserva.hora}</p>
+              <p class="mb-1"><strong>Sala:</strong> ${reserva.sala}</p>
+              <p class="mb-1"><strong>Asientos reservados:</strong> ${reserva.asientos}</p>
+              <p class="mb-1"><strong>Cantidad:</strong> ${reserva.cantidad_asientos}</p>
+              <p class="mb-3"><strong>Estado:</strong> ${reserva.estado}</p>
+              <div class="d-flex gap-2">
+                <button class="btn btn-outline-primary btn-sm flex-fill">Agregar 1 asiento</button>
+                <button class="btn btn-outline-danger btn-sm flex-fill">Cancelar reserva</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const botones = col.querySelectorAll("button");
+
+        botones[0].addEventListener("click", async function() {
+          const resp = await axios.put(`http://192.168.100.2:3003/agregar_asientos/${reserva.id}?user_id=${auth.id}&rol=${auth.rol}&cantidad_extra=1`);
+          const json = resp.data;
+          mostrarMensaje(json.ok ? "Se agrego un asiento a la reserva." : (json.error || "No se pudo agregar"), json.ok);
+          if (json.ok) {
+            await refrescarTodo();
+          }
+        });
+
+        botones[1].addEventListener("click", async function() {
+          const resp = await axios.delete(`http://192.168.100.2:3003/eliminar_reserva/${reserva.id}?user_id=${auth.id}&rol=${auth.rol}`);
+          const json = resp.data;
+          mostrarMensaje(json.ok ? "Reserva cancelada correctamente." : (json.error || "No se pudo cancelar"), json.ok);
+          if (json.ok) {
+            await refrescarTodo();
+          }
+        });
+
+        lista.appendChild(col);
+      });
+    }
+
+    function mostrarMensaje(texto, ok) {
+      const alerta = document.getElementById("mensajeReserva");
+      alerta.className = `alert mt-3 ${ok ? "alert-success" : "alert-danger"}`;
+      alerta.textContent = texto;
+    }
+
+    async function refrescarTodo() {
+      await cargarFunciones();
+      await cargarMisReservas();
+    }
+
+    async function inicializar() {
+      actualizarVistaSeleccion();
+      await cargarPeliculas();
+      await cargarFunciones();
+      await cargarMisReservas();
+
+      if (peliculaSeleccionadaId) {
+        hacerScrollA("funcionesSection");
+      }
+    }
+
+    inicializar().catch((error) => {
+      console.error(error);
+      mostrarMensaje("Error cargando la seccion de reservas.", false);
+    });
+  </script>
+</body>
+</html>
